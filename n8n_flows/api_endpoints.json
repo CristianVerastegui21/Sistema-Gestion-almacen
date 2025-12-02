@@ -1,0 +1,58 @@
+{
+  "name": "Warehouse API Endpoints",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "products",
+        "responseMode": "responseNode"
+      },
+      "id": "get-products",
+      "name": "GET Products",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Simular consulta a base de datos\nconst products = [\n  { id: 1, name: 'Laptop', stock: 5, reorder: 10 },\n  { id: 2, name: 'Mouse', stock: 15, reorder: 5 }\n];\n\nreturn products;"
+      },
+      "id": "fetch-products",
+      "name": "Fetch Products",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {},
+      "id": "return-response",
+      "name": "Return Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "GET Products": {
+      "main": [
+        [
+          {
+            "node": "Fetch Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Products": {
+      "main": [
+        [
+          {
+            "node": "Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

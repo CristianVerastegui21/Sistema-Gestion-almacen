@@ -1,0 +1,133 @@
+{
+  "name": "Stock Alert Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stock_alerta",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "954465d9-c2cf-4567-987e-ca35b4fa610a",
+      "name": "Webhook - Stock Alerta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        672,
+        288
+      ],
+      "webhookId": "4902c7bf-631e-4664-b014-379f191bb2b6"
+    },
+    {
+      "parameters": {
+        "functionCode": "const alertas = items[0].json.body;\n\nif (!Array.isArray(alertas) || alertas.length === 0) {\n  return [{ json: { message: '✅ No hay productos con stock bajo.' } }];\n}\n\nlet mensaje = '⚠️ ALERTA DE STOCK BAJO\\n\\n';\nfor (const p of alertas) {\n  mensaje += `🧾 ${p.codigo} - ${p.descripcion}\\n   Stock: ${p.stock} | Reorden: ${p.reorden}\\n\\n`;\n}\n\nreturn [{ json: { message: mensaje } }];\n"
+      },
+      "id": "a1d7456f-4f53-4505-86f5-39d3d84db03e",
+      "name": "Formatear Mensaje",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        928,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "verasteguicristian21@gmail.com",
+        "toEmail": "g273300620@unitru.edu.pe",
+        "ccEmail": "verasteguicristian21@gmail.com",
+        "bccEmail": "verasteguicristian21@gmail.com",
+        "subject": "🚨 Alerta de Stock Bajo",
+        "text": "={{$json[\"message\"]}}",
+        "options": {}
+      },
+      "id": "b66fab8e-56fb-4459-8473-f6172fc2a843",
+      "name": "Enviar Correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        288
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "R7Y8p3J32sdEWJ5D",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "5a01007d-052f-433f-ad2d-026af35c2c5c",
+      "name": "Responder a Streamlit",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        288
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook - Stock Alerta": {
+      "main": [
+        [
+          {
+            "node": "Formatear Mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Mensaje": {
+      "main": [
+        [
+          {
+            "node": "Enviar Correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Correo": {
+      "main": [
+        [
+          {
+            "node": "Responder a Streamlit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f1896841-8bcc-43e6-8dec-5302d47d8ebb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9bbb1c6fd8992ea60cefe9f1ff85692bc098a1ff0495993473c7235fbc9f409b"
+  },
+  "id": "mqqHnj8fVMQoDizQ",
+  "tags": [
+    {
+      "name": "stock",
+      "id": "wgDacVdyPi5FpbKi",
+      "createdAt": "2025-11-03T21:45:42.988Z",
+      "updatedAt": "2025-11-03T21:45:42.988Z"
+    },
+    {
+      "name": "alerta",
+      "id": "hEhWuyiAWmqUslsR",
+      "createdAt": "2025-11-03T21:45:42.923Z",
+      "updatedAt": "2025-11-03T21:45:42.923Z"
+    }
+  ]
+}

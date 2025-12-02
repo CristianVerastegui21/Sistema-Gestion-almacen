@@ -1,0 +1,310 @@
+{
+  "name": "Sistema Alertas Stock Almacén",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "alertas-stock",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-alertas",
+      "name": "Webhook - Recibir Alerta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300],
+      "webhookId": "alertas-stock"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "validar-stock",
+              "leftValue": "={{ $json.stock }}",
+              "rightValue": "={{ $json.reorden }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte",
+                "name": "smaller equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "validar-stock-bajo",
+      "name": "Validar Stock Bajo",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "content": "🚨 **ALERTA DE STOCK BAJO** 🚨\n\n📦 **Producto:** {{ $json.descripcion }}\n🔢 **Código:** {{ $json.codigo }}\n🏷️ **Línea:** {{ $json.linea }}\n\n⚠️ **Stock Actual:** {{ $json.stock }} unidades\n📊 **Punto de Reorden:** {{ $json.reorden }} unidades\n💰 **Precio Unitario:** ${{ $json.precio }}\n\n⏰ **Fecha/Hora:** {{ $json.timestamp }}\n\n*Es necesario realizar un pedido de reabastecimiento.*",
+        "chatId": "TU_CHAT_ID_TELEGRAM",
+        "additionalFields": {}
+      },
+      "id": "enviar-telegram",
+      "name": "Enviar a Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [650, 200],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-credentials",
+          "name": "Telegram API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "message",
+        "operation": "send",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "to": "TU_NUMERO_WHATSAPP",
+        "messageType": "text",
+        "message": "🚨 *ALERTA DE STOCK BAJO* 🚨\n\n📦 *Producto:* {{ $json.descripcion }}\n🔢 *Código:* {{ $json.codigo }}\n🏷️ *Línea:* {{ $json.linea }}\n\n⚠️ *Stock Actual:* {{ $json.stock }} unidades\n📊 *Punto de Reorden:* {{ $json.reorden }} unidades\n💰 *Precio:* ${{ $json.precio }}\n\n⏰ {{ $json.timestamp }}\n\n_Es necesario realizar un pedido de reabastecimiento._",
+        "options": {}
+      },
+      "id": "enviar-whatsapp",
+      "name": "Enviar a WhatsApp",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [650, 300],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "whatsapp-credentials",
+          "name": "WhatsApp Business API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "alertas@tuempresa.com",
+        "toEmail": "inventario@tuempresa.com",
+        "subject": "🚨 Alerta: Stock Bajo - {{ $json.descripcion }}",
+        "emailType": "html",
+        "message": "<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }\n    .container { max-width: 600px; margin: 0 auto; padding: 20px; }\n    .header { background-color: #dc3545; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0; }\n    .content { background-color: #f8f9fa; padding: 20px; border: 1px solid #dee2e6; }\n    .info-box { background-color: white; padding: 15px; margin: 10px 0; border-left: 4px solid #dc3545; }\n    .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e9ecef; }\n    .label { font-weight: bold; color: #495057; }\n    .value { color: #212529; }\n    .warning { background-color: #fff3cd; border: 1px solid #ffc107; padding: 15px; margin: 15px 0; border-radius: 5px; }\n    .footer { text-align: center; padding: 20px; color: #6c757d; font-size: 12px; }\n  </style>\n</head>\n<body>\n  <div class=\"container\">\n    <div class=\"header\">\n      <h1>🚨 ALERTA DE STOCK BAJO</h1>\n    </div>\n    <div class=\"content\">\n      <div class=\"info-box\">\n        <h2>Información del Producto</h2>\n        <div class=\"info-row\">\n          <span class=\"label\">Código:</span>\n          <span class=\"value\">{{ $json.codigo }}</span>\n        </div>\n        <div class=\"info-row\">\n          <span class=\"label\">Descripción:</span>\n          <span class=\"value\">{{ $json.descripcion }}</span>\n        </div>\n        <div class=\"info-row\">\n          <span class=\"label\">Línea:</span>\n          <span class=\"value\">{{ $json.linea }}</span>\n        </div>\n        <div class=\"info-row\">\n          <span class=\"label\">Precio Unitario:</span>\n          <span class=\"value\">${{ $json.precio }}</span>\n        </div>\n      </div>\n      \n      <div class=\"warning\">\n        <h3 style=\"margin-top: 0;\">⚠️ Situación del Stock</h3>\n        <div class=\"info-row\">\n          <span class=\"label\">Stock Actual:</span>\n          <span class=\"value\" style=\"color: #dc3545; font-weight: bold;\">{{ $json.stock }} unidades</span>\n        </div>\n        <div class=\"info-row\">\n          <span class=\"label\">Punto de Reorden:</span>\n          <span class=\"value\">{{ $json.reorden }} unidades</span>\n        </div>\n      </div>\n      \n      <div class=\"info-box\">\n        <p><strong>Acción Requerida:</strong> Es necesario realizar un pedido de reabastecimiento de este producto a la mayor brevedad posible.</p>\n        <p><strong>Fecha/Hora de Alerta:</strong> {{ $json.timestamp }}</p>\n      </div>\n    </div>\n    <div class=\"footer\">\n      <p>Este es un mensaje automático del Sistema de Gestión de Almacenes</p>\n      <p>Por favor, no responder a este correo</p>\n    </div>\n  </div>\n</body>\n</html>",
+        "options": {}
+      },
+      "id": "enviar-email",
+      "name": "Enviar Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [650, 400],
+      "credentials": {
+        "smtp": {
+          "id": "smtp-credentials",
+          "name": "SMTP Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "tableId": "ALERTAS_LOG",
+        "columnsUi": {
+          "columnValues": [
+            {
+              "column": "codigo_producto",
+              "value": "={{ $json.codigo }}"
+            },
+            {
+              "column": "descripcion",
+              "value": "={{ $json.descripcion }}"
+            },
+            {
+              "column": "stock_actual",
+              "value": "={{ $json.stock }}"
+            },
+            {
+              "column": "punto_reorden",
+              "value": "={{ $json.reorden }}"
+            },
+            {
+              "column": "fecha_alerta",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "column": "notificaciones_enviadas",
+              "value": "telegram,whatsapp,email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "registrar-log",
+      "name": "Registrar en Log (Supabase)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [850, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "supabase-credentials",
+          "name": "Supabase API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"status\": \"success\",\n  \"message\": \"Alertas enviadas correctamente\",\n  \"producto\": $json.descripcion,\n  \"codigo\": $json.codigo,\n  \"timestamp\": $now.toISO()\n} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respuesta-webhook-success",
+      "name": "Respuesta Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"status\": \"info\",\n  \"message\": \"Stock adecuado, no se requieren alertas\",\n  \"producto\": $json.descripcion,\n  \"stock_actual\": $json.stock,\n  \"punto_reorden\": $json.reorden\n} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respuesta-webhook-no-alerta",
+      "name": "Respuesta No Alerta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [650, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calcular días estimados hasta agotamiento (si hay movimiento)\nconst stockActual = $input.item.json.stock;\nconst reorden = $input.item.json.reorden;\nconst descripcion = $input.item.json.descripcion;\n\n// Calcular criticidad\nlet criticidad = 'MEDIA';\nlet prioridad = 2;\n\nif (stockActual === 0) {\n  criticidad = 'CRÍTICA';\n  prioridad = 1;\n} else if (stockActual <= reorden * 0.5) {\n  criticidad = 'ALTA';\n  prioridad = 1;\n} else if (stockActual <= reorden) {\n  criticidad = 'MEDIA';\n  prioridad = 2;\n}\n\n// Agregar datos calculados\nreturn {\n  ...($input.item.json),\n  criticidad: criticidad,\n  prioridad: prioridad,\n  porcentaje_stock: ((stockActual / reorden) * 100).toFixed(2),\n  unidades_faltantes: Math.max(0, reorden - stockActual)\n};"
+      },
+      "id": "calcular-criticidad",
+      "name": "Calcular Criticidad",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 150]
+    }
+  ],
+  "connections": {
+    "Webhook - Recibir Alerta": {
+      "main": [
+        [
+          {
+            "node": "Validar Stock Bajo",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Calcular Criticidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Stock Bajo": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Enviar a WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Enviar Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta No Alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a Telegram": {
+      "main": [
+        [
+          {
+            "node": "Registrar en Log (Supabase)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Registrar en Log (Supabase)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Email": {
+      "main": [
+        [
+          {
+            "node": "Registrar en Log (Supabase)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar en Log (Supabase)": {
+      "main": [
+        [
+          {
+            "node": "Respuesta Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z",
+      "id": "tag-almacen",
+      "name": "almacen"
+    },
+    {
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z",
+      "id": "tag-alertas",
+      "name": "alertas"
+    }
+  ],
+  "triggerCount": 1,
+  "updatedAt": "2025-01-01T00:00:00.000Z",
+  "versionId": "v1"
+}

@@ -1,0 +1,112 @@
+{
+  "name": "Stock Alert System",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "operation": "equal",
+            "rightValue": ""
+          }
+        },
+        "webhookPath": "stock-alerts"
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "const alertData = $input.first().json;\nconst products = alertData.products || [];\n\n// Filtrar solo productos que realmente necesitan alerta\nconst criticalProducts = products.filter(p => p.stock_actual <= p.punto_reorden);\n\nif (criticalProducts.length === 0) {\n  return null; // No enviar alerta si no hay productos críticos\n}\n\n// Construir mensaje de alerta\nlet message = `🚨 ALERTA DE STOCK BAJO - ${criticalProducts.length} productos\\n\\n`;\n\ncriticalProducts.forEach((product, index) => {\n  const deficit = product.punto_reorden - product.stock_actual;\n  message += `${index + 1}. ${product.descripcion}\\n`;\n  message += `   Stock: ${product.stock_actual} | Reorden: ${product.punto_reorden} | Déficit: ${deficit}\\n`;\n  message += `   Línea: ${product.linea}\\n\\n`;\n});\n\nmessage += `Fecha: ${new Date().toLocaleString()}`;\n\nreturn { \n  alert: true,\n  timestamp: new Date(),\n  total_alerts: criticalProducts.length,\n  message: message,\n  products: criticalProducts\n};"
+      },
+      "id": "process-alerts",
+      "name": "Process Alerts",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "subject": "🚨 Alerta de Stock Bajo - Sistema de Almacenes",
+        "text": "={{ $json.message }}",
+        "to": "admin@empresa.com",
+        "options": {}
+      },
+      "id": "send-email",
+      "name": "Send Email Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "channel": "C024BE91L",
+        "text": "={{ $json.message }}"
+      },
+      "id": "send-slack",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [680, 460]
+    },
+    {
+      "parameters": {},
+      "id": "if-alerts-exist",
+      "name": "If Alerts Exist",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [560, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Process Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Alerts": {
+      "main": [
+        [
+          {
+            "node": "If Alerts Exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Alerts Exist": {
+      "main": [
+        [
+          {
+            "node": "Send Email Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "triggerCount": 0,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "updatedAt": "2024-01-15T10:00:00.000Z"
+}
